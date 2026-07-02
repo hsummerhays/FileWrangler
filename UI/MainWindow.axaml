@@ -1,0 +1,226 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:FileWrangler.UI.ViewModels"
+        x:Class="FileWrangler.UI.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Title="File Wrangler - Duplicate Finder"
+        Width="900" Height="700"
+        MinWidth="600" MinHeight="400"
+        WindowStartupLocation="CenterScreen">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Margin="20">
+        
+        <!-- Header -->
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <TextBlock Text="Duplicate File Finder" 
+                       FontSize="28" FontWeight="Bold"
+                       Foreground="#7C3AED" />
+            <TextBlock Text="Find and manage duplicate files to free up disk space"
+                       FontSize="14" Foreground="#888" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <!-- Folder Selection -->
+        <Border Grid.Row="1" Background="#1E1E2E" CornerRadius="12" Padding="16" Margin="0,0,0,16">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBox Grid.Column="0" 
+                         Text="{Binding FolderPath}"
+                         Watermark="Select a folder to scan..."
+                         VerticalContentAlignment="Center"
+                         Height="44"
+                         CornerRadius="8"
+                         Margin="0,0,12,0" />
+                <Button Grid.Column="1"
+                        Content="Browse..."
+                        Command="{Binding BrowseFolderCommand}"
+                        Height="44"
+                        Padding="24,0"
+                        CornerRadius="8"
+                        Background="#7C3AED"
+                        Foreground="White" />
+            </Grid>
+        </Border>
+
+        <!-- Scan Controls and Progress -->
+        <Border Grid.Row="2" Background="#1E1E2E" CornerRadius="12" Padding="16" Margin="0,0,0,16">
+            <StackPanel>
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <Button Grid.Column="0"
+                            Content="🔍 Scan for Duplicates"
+                            Command="{Binding ScanForDuplicatesCommand}"
+                            IsEnabled="{Binding !IsScanning}"
+                            Height="44"
+                            Padding="24,0"
+                            CornerRadius="8"
+                            Background="#10B981"
+                            Foreground="White"
+                            FontWeight="SemiBold" />
+                    
+                    <TextBlock Grid.Column="1" 
+                               Text="{Binding StatusText}"
+                               VerticalAlignment="Center"
+                               Margin="16,0"
+                               Foreground="#AAA" />
+                    
+                    <Button Grid.Column="2"
+                            Content="Cancel"
+                            Command="{Binding CancelScanCommand}"
+                            IsVisible="{Binding IsScanning}"
+                            Height="44"
+                            Padding="24,0"
+                            CornerRadius="8"
+                            Background="#EF4444"
+                            Foreground="White" />
+                </Grid>
+
+                <!-- Progress Bar -->
+                <ProgressBar Value="{Binding ProgressValue}"
+                             Maximum="100"
+                             Height="8"
+                             CornerRadius="4"
+                             Margin="0,12,0,0"
+                             IsVisible="{Binding IsScanning}"
+                             Foreground="#7C3AED" />
+                
+                <TextBlock Text="{Binding CurrentFile}"
+                           FontSize="12"
+                           Foreground="#666"
+                           Margin="0,8,0,0"
+                           IsVisible="{Binding IsScanning}"
+                           TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </Border>
+
+        <!-- Results Area -->
+        <Border Grid.Row="3" Background="#1E1E2E" CornerRadius="12" Padding="16">
+            <Grid RowDefinitions="Auto,*">
+                <!-- Results Header -->
+                <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,12"
+                      IsVisible="{Binding DuplicateGroupCount}">
+                    <TextBlock Grid.Column="0">
+                        <Run Text="Found " Foreground="#AAA"/>
+                        <Run Text="{Binding DuplicateGroupCount}" FontWeight="Bold" Foreground="#7C3AED"/>
+                        <Run Text=" duplicate groups" Foreground="#AAA"/>
+                    </TextBlock>
+                    <TextBlock Grid.Column="1">
+                        <Run Text="Potential savings: " Foreground="#AAA"/>
+                        <Run Text="{Binding PotentialSavings}" FontWeight="Bold" Foreground="#10B981"/>
+                    </TextBlock>
+                </Grid>
+
+                <!-- Duplicate Groups List -->
+                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl ItemsSource="{Binding DuplicateGroups}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DuplicateGroupViewModel">
+                                <Border Background="#262636" CornerRadius="8" Margin="0,0,0,12" Padding="16">
+                                    <StackPanel>
+                                        <!-- Group Header -->
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <StackPanel Grid.Column="0">
+                                                <TextBlock Text="{Binding Title}" 
+                                                           FontWeight="SemiBold" 
+                                                           FontSize="14" />
+                                                <TextBlock Text="{Binding Checksum}" 
+                                                           FontSize="11" 
+                                                           Foreground="#666"
+                                                           FontFamily="Consolas" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" 
+                                                       Text="{Binding WastedSpace}"
+                                                       Foreground="#F59E0B"
+                                                       FontSize="12"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
+
+                                        <!-- Files in Group -->
+                                        <ItemsControl ItemsSource="{Binding Files}" Margin="0,12,0,0">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:DuplicateFileViewModel">
+                                                    <Border Background="#1E1E2E" 
+                                                            CornerRadius="6" 
+                                                            Margin="0,0,0,6" 
+                                                            Padding="12"
+                                                            IsEnabled="{Binding !IsDeleted}">
+                                                        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                                                            <CheckBox Grid.Column="0" 
+                                                                      IsChecked="{Binding IsSelected}"
+                                                                      IsEnabled="{Binding !IsDeleted}"
+                                                                      VerticalAlignment="Center" />
+                                                            
+                                                            <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
+                                                                <TextBlock Text="{Binding FileName}" 
+                                                                           FontWeight="Medium" />
+                                                                <TextBlock Text="{Binding Directory}" 
+                                                                           FontSize="11" 
+                                                                           Foreground="#666"
+                                                                           TextTrimming="CharacterEllipsis" />
+                                                            </StackPanel>
+                                                            
+                                                            <TextBlock Grid.Column="2" 
+                                                                       Text="{Binding FileSize}"
+                                                                       Foreground="#888"
+                                                                       FontSize="12"
+                                                                       VerticalAlignment="Center"
+                                                                       Margin="8,0" />
+                                                            
+                                                            <Button Grid.Column="3"
+                                                                    Content="📂"
+                                                                    Command="{Binding OpenFolderCommand}"
+                                                                    ToolTip.Tip="Open folder location"
+                                                                    Background="Transparent"
+                                                                    Padding="8,4"
+                                                                    Margin="4,0" />
+                                                            
+                                                            <Button Grid.Column="4"
+                                                                    Content="🗑️"
+                                                                    Command="{Binding DeleteFileCommand}"
+                                                                    IsEnabled="{Binding !IsDeleted}"
+                                                                    ToolTip.Tip="Delete this file"
+                                                                    Background="#3F1E1E"
+                                                                    Foreground="#EF4444"
+                                                                    Padding="8,4" />
+                                                        </Grid>
+                                                    </Border>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+
+                <!-- Empty State -->
+                <StackPanel Grid.Row="1" 
+                            HorizontalAlignment="Center" 
+                            VerticalAlignment="Center"
+                            IsVisible="{Binding !DuplicateGroups.Count}">
+                    <TextBlock Text="📁" FontSize="48" HorizontalAlignment="Center" Opacity="0.5" />
+                    <TextBlock Text="No duplicates found yet" 
+                               FontSize="16" 
+                               Foreground="#666" 
+                               HorizontalAlignment="Center"
+                               Margin="0,12,0,0" />
+                    <TextBlock Text="Select a folder and click 'Scan for Duplicates' to begin" 
+                               FontSize="13" 
+                               Foreground="#555" 
+                               HorizontalAlignment="Center"
+                               Margin="0,4,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Footer -->
+        <TextBlock Grid.Row="4" 
+                   Text="File Wrangler v1.0 • Cross-platform duplicate file finder"
+                   FontSize="11"
+                   Foreground="#555"
+                   HorizontalAlignment="Center"
+                   Margin="0,12,0,0" />
+    </Grid>
+</Window>
